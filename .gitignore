@@ -10,3 +10,5 @@ dev-dist/
 *.qif
 budget-backup-*.json
 transactions-*.csv
+.vercel
+.env*
