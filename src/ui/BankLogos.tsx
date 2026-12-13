@@ -51,7 +51,7 @@ export function BankLogos() {
         ))}
       </ul>
       <p className="small muted">
-        ✓ Tested = checked against real statements. Other South African banks usually work too, and any bank's CSV, OFX or QIF download
+        ✓ Tested = checked against real statements. Other South African banks usually work too, and any bank's Excel, CSV, OFX or QIF download
         can be imported. Logos are trademarks of their banks.
       </p>
     </section>

@@ -30,7 +30,7 @@ export function Welcome() {
           <h3>Get a statement</h3>
           <p className="small muted">
             In your banking app or online banking, find <b>Statements</b> (sometimes under Documents or Account details) and download a PDF for
-            the last one to three months. A "transaction history" download works too, as does a CSV, OFX or QIF file.
+            the last one to three months. A "transaction history" download works too, as does an Excel (.xlsx), CSV, OFX or QIF file.
             If the PDF asks for a password, it is often your ID number.
           </p>
         </li>
