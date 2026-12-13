@@ -88,7 +88,8 @@ export function anyDate(input: string | null | undefined): string | null {
   if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/))) return validIso(+m[1], +m[2], +m[3]);
   if ((m = s.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})/))) return validIso(+m[3], +m[2], +m[1]);
   if ((m = s.match(/^(\d{4})(\d{2})(\d{2})$/))) return validIso(+m[1], +m[2], +m[3]);
-  if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{4})/)) && monIdx(m[2])) return validIso(+m[3], monIdx(m[2]), +m[1]);
+  // "1 Feb 2025", "01-Feb-2025", and Nedbank's run-together "26Nov2026"
+  if ((m = s.match(/^(\d{1,2})[ -]?([A-Za-z]{3,9})[ -]?(\d{4})/)) && monIdx(m[2])) return validIso(+m[3], monIdx(m[2]), +m[1]);
   return null;
 }
 
@@ -155,7 +156,7 @@ export function anyNum(input: string | null | undefined): number | null {
 
 /** Bank charges by their usual wording (not just "fee", which would catch "school fees"). */
 export const FEE_DESC_RE =
-  /\b(?:monthly (?:acc(?:ount)?|service|admin|management) fee|admin(?:istration)? (?:charge|fee)|transaction (?:charge|fee)|service (?:fee|charge)|bank charges?|acc(?:ount)? fee|notification fee|sms (?:fee|notification)|statement fee|stamped statement|honouring fee|unpaid .*fee|insufficient funds fee|debit order fee|cash (?:deposit|withdrawal) fee|atm (?:withdrawal )?fee|card (?:replacement )?fee|decl(?:ined)? .*fee|overdraft (?:fee|interest)|fixed monthly fee|bundle fee)\b/i;
+  /\b(?:monthly (?:acc(?:ount)?|service|admin|management) fee|admin(?:istration)? (?:charge|fee)|transaction (?:charge|fee)|service (?:fee|charge)|bank charges?|acc(?:ount)? fee|notification fee|sms (?:fee|notification)|statement fee|stamped statement|honouring fee|unpaid .*fee|insufficient funds fee|debit order fee|cash (?:deposit|withdrawal) fee|atm (?:withdrawal )?fee|card (?:replacement )?fee|decl(?:ined)? .*fee|overdraft (?:fee|interest)|fixed monthly fee|bundle fee|(?:instant |immediate |payshap )?payment fee|maintenance fee|saswitch fee)\b/i;
 
 export function cleanDesc(s: string | null | undefined): string {
   return (s ?? '')

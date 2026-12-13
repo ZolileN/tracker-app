@@ -19,7 +19,7 @@ export function Import() {
         <p><b>Drop bank statements here</b></p>
         <p className="muted">
           PDF statements from South African banks (Absa, Capitec, FNB, Nedbank, Standard Bank, GoTyme (TymeBank), Discovery, Investec,
-          African Bank and others), or a CSV, OFX or QIF download. Files are read on this device; only the transactions are saved.
+          African Bank and others), or an Excel (.xlsx), CSV, OFX or QIF download. Files are read on this device; only the transactions are saved.
         </p>
         <p><button className="btn pri" onClick={pickStatements}>Choose files</button></p>
         {busy && <p role="status">{busy}</p>}

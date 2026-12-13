@@ -1,9 +1,9 @@
 // Run real statements through the parser in Node and check they reconcile.
-// Usage: npm run check-statements -- statement.pdf [export.csv export.ofx export.qif ...]
+// Usage: npm run check-statements -- statement.pdf [export.xlsx export.csv export.ofx export.qif ...]
 // Add --tx to list every transaction read.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import { parseStatementLines, parseTextStatement, pdfToLines, type PdfJsLike, type ParseResult } from '../src/parser';
+import { parseRowsStatement, parseStatementLines, parseTextStatement, pdfToLines, readXlsx, type PdfJsLike, type ParseResult } from '../src/parser';
 
 const args = process.argv.slice(2);
 const listTx = args.includes('--tx');
@@ -20,6 +20,9 @@ for (const f of files) {
   if (/\.pdf$/i.test(f)) {
     pdfjs ??= (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as PdfJsLike;
     r = parseStatementLines(await pdfToLines(pdfjs, new Uint8Array(readFileSync(f))));
+  } else if (/\.xlsx$/i.test(f)) {
+    const sheets = await readXlsx(new Uint8Array(readFileSync(f)));
+    r = sheets.map(s => parseRowsStatement(s.rows, basename(f), 'Excel')).sort((a, b) => b.tx.length - a.tx.length)[0];
   } else r = parseTextStatement(readFileSync(f, 'utf8'), basename(f));
   const inn = r.tx.filter(t => t.amt > 0).reduce((s, t) => s + t.amt, 0);
   const out = r.tx.filter(t => t.amt < 0).reduce((s, t) => s - t.amt, 0);

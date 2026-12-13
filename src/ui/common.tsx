@@ -112,7 +112,7 @@ export function FileInputs() {
   }, []);
   return (
     <>
-      <input ref={stmt} type="file" hidden multiple accept=".pdf,.csv,.txt,.ofx,.qfx,.qif,application/pdf,text/csv,application/x-ofx"
+      <input ref={stmt} type="file" hidden multiple accept=".pdf,.csv,.txt,.xlsx,.xls,.ofx,.qfx,.qif,application/pdf,text/csv,application/x-ofx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
         onChange={e => {
           const fs = [...(e.target.files ?? [])];
           e.target.value = '';

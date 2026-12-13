@@ -109,14 +109,43 @@ function inferCsv(rows: string[][], out: ParseResult): boolean {
 }
 
 export function parseCsvStatement(text: string, name?: string): ParseResult {
-  const rows = parseCsvText(text);
-  const out: ParseResult = { bank: 'CSV', account: baseName(name, 'CSV'), tx: [], opening: null, closing: null, warnings: [], recon: null };
+  return parseRowsStatement(parseCsvText(text), name, 'CSV');
+}
+
+/** Account number from the preamble above the table ("Account Number:,1352312409" or "Account: 62000000000"). */
+function preambleAccount(pre: string[][]): string | null {
+  for (const r of pre) {
+    const i = r.findIndex(c => /^\s*(?:account|acc(?:ount)?\.?)\s*(?:number|no\.?|#)?\s*:?\s*$/i.test(c) || /^\s*account (?:number|no)\b/i.test(c));
+    if (i < 0) continue;
+    for (const c of [r[i].replace(/^[^:]*:?/, ''), ...r.slice(i + 1)]) {
+      const d = c.replace(/[\s-]/g, '');
+      if (/^\d{6,16}$/.test(d)) return d;
+    }
+  }
+  return null;
+}
+
+/**
+ * A table of transactions as rows of text cells, from a CSV, an Excel sheet or a printed spreadsheet.
+ * `kind` names the format when the bank is not known ("CSV", "Excel").
+ */
+export function parseRowsStatement(input: string[][], name?: string, kind = 'CSV', knownBank?: string): ParseResult {
+  const rows = input.map(r => r.map(c => c ?? ''));
+  const text = rows.map(r => r.join(',')).join('\n');
+  const out: ParseResult = { bank: kind, account: baseName(name, kind), tx: [], opening: null, closing: null, warnings: [], recon: null };
   const hi = rows.findIndex(r =>
     r.filter(c => c.trim()).length >= 3 && r.every(c => c.length < 60) &&
     r.some(c => /date/i.test(c)) && r.some(c => /desc|narrat|detail|reference|transaction|payee|beneficiary|particular/i.test(c)));
   // bank name: legal-name markers anywhere, else a brand named in the preamble above the data
   const dataAt = hi >= 0 ? hi : Math.max(0, rows.findIndex(r => r.some(c => !!anyDate(c) && !/[a-z]/i.test(c))));
-  out.bank = bankName(detectBankText(text.toLowerCase(), rows.slice(0, dataAt).map(r => r.join(' ')).join('\n').toLowerCase())) || 'CSV';
+  const pre = rows.slice(0, dataAt);
+  const preText = pre.map(r => r.join(' ')).join('\n').toLowerCase();
+  // Nedbank's "Statement Enquiry" download (Money app / online banking) names no bank, only the account
+  const enquiry = /^\s*statement enquiry/m.test(preText) && /account description/.test(preText) ? 'Nedbank' : null;
+  out.bank = knownBank || bankName(detectBankText(text.toLowerCase(), preText)) || enquiry || kind;
+  const acct = preambleAccount(pre);
+  if (acct && out.bank !== kind) out.account = `${out.bank} ${acct.slice(-4)}`;
+  else if (acct) out.account = `${kind} ${acct.slice(-4)}`;
   if (hi < 0) {
     if (!inferCsv(rows, out)) out.warnings.push('Could not find the date, description and amount columns in this file.');
     return finishByBalance(out);
@@ -157,7 +186,9 @@ export function parseCsvStatement(text: string, name?: string): ParseResult {
       if (amt != null && /^(d|dr|db|debit|-)$/.test(ty)) amt = -Math.abs(amt);
       else if (amt != null && /^(c|cr|credit|\+)$/.test(ty)) amt = Math.abs(amt);
     }
-    const desc = (r[cDesc] || '').replace(/\s+/g, ' ').trim();
+    let desc = (r[cDesc] || '').replace(/\s+/g, ' ').trim();
+    // Nedbank glues the 16-digit card number onto card purchases: "TotalSports Gr4606390203619783"
+    if (enquiry) desc = desc.replace(/\s*\d{16}$/, '') || desc;
     const bal = cBal >= 0 ? anyNum(r[cBal]) : null;
     const bankCat = cCat >= 0 ? (r[cCat] || '').trim() : '';
     if (amt) {

@@ -1,8 +1,9 @@
 /* Browser entry point: read one uploaded file. pdf.js is loaded on first use, so the app starts fast. */
 import { pdfToLines, type PdfJsLike } from './pdf';
 import { parseStatementLines } from './statement';
-import { parseTextStatement } from './text';
+import { parseRowsStatement, parseTextStatement } from './text';
 import { emptyResult, type Line, type ParseResult } from './types';
+import { htmlTableRows, isLegacyXls, isZip, readXlsx } from './xlsx';
 
 let pdfjs: Promise<PdfJsLike> | null = null;
 
@@ -46,6 +47,7 @@ export async function readStatementFile(file: File, password?: string): Promise<
       if (!lines.length) return { res: emptyResult(null, ['This PDF has no readable text (it may be a scan or a photo of a statement).']), lines };
       return { res: parseStatementLines(lines), lines };
     }
+    if (/\.(xlsx|xlsm|xls)$/i.test(file.name) || /spreadsheetml|ms-excel/.test(file.type)) return await readSpreadsheet(file);
     const text = await file.text();
     return { res: parseTextStatement(text, file.name), text };
   } catch (e) {
@@ -61,3 +63,30 @@ export async function readStatementFile(file: File, password?: string): Promise<
     return { res: emptyResult(null, ['Could not read this file: ' + msg]) };
   }
 }
+
+/** Excel downloads. Many banks' ".xls" files are really CSV or an HTML table, so the content decides. */
+async function readSpreadsheet(file: File): Promise<ReadResult> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (isZip(bytes)) {
+    const sheets = await readXlsx(bytes);
+    // the sheet with the most transactions (usually the only one)
+    let best: ParseResult | null = null;
+    let bestRows: string[][] = [];
+    for (const sh of sheets) {
+      const r = parseRowsStatement(sh.rows, file.name, 'Excel');
+      if (!best || r.tx.length > best.tx.length) { best = r; bestRows = sh.rows; }
+    }
+    if (!best) return { res: emptyResult(null, ['This Excel file has no sheets with data.']) };
+    return { res: best, text: bestRows.map(r => r.map(csvCell).join(',')).join('\n') };
+  }
+  if (isLegacyXls(bytes))
+    return { res: emptyResult(null, ['This is an old-style Excel (.xls) file. Open it in Excel or Google Sheets and save it as .xlsx or CSV, then import that.']) };
+  const text = new TextDecoder().decode(bytes);
+  if (/<table\b/i.test(text)) {
+    const rows = htmlTableRows(text);
+    return { res: parseRowsStatement(rows, file.name, 'Excel'), text: rows.map(r => r.map(csvCell).join(',')).join('\n') };
+  }
+  return { res: parseTextStatement(text, file.name), text };
+}
+
+const csvCell = (c: string) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c);

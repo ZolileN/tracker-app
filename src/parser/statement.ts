@@ -1,5 +1,6 @@
 import { bankName, detectBank } from './banks';
 import { parseGeneric } from './generic';
+import { parsePrintedSheet } from './sheetPdf';
 import { parseCapitec, parseFnb, parseNedbank } from './specific';
 import { emptyResult, type Line, type ParseResult } from './types';
 import { reconcile } from './util';
@@ -27,6 +28,11 @@ export function parseStatementLines(lines: Line[]): ParseResult {
     g.recon = reconcile(g);
     const score = (r: ParseResult | null) => (!r ? -1 : (r.tx.length ? 1 : 0) + (r.recon?.ok ? 2 : 0));
     if (score(g) > score(res)) res = g;
+  }
+  // A spreadsheet printed to PDF (Nedbank "Statement Enquiry"), possibly with Balance on a page of its own
+  if (!res?.tx.length || (res.recon && !res.recon.ok)) {
+    const s = parsePrintedSheet(lines);
+    if (s && (!res?.tx.length || s.recon?.ok)) res = s;
   }
   const result = res!;
   const head = lines.slice(0, 40).map(l => l.text).join(' ');

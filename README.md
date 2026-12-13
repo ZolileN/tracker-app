@@ -2,7 +2,7 @@
 
 Personal budget app for South African bank statements. Upload PDF statements from any South
 African bank (Absa, Capitec, FNB, Nedbank, Standard Bank, GoTyme (TymeBank), Discovery, Investec,
-African Bank, Bidvest, Old Mutual, Bank Zero and others) or a CSV, OFX/QFX or QIF download,
+African Bank, Bidvest, Old Mutual, Bank Zero and others) or an Excel (.xlsx), CSV, OFX/QFX or QIF download,
 check they reconcile, categorise spending, and budget per pay cycle.
 
 Features: any date range (pay periods or custom dates), a budget per month that you can plan
@@ -87,6 +87,8 @@ months. For a custom date range, the Overview prorates the budget by day.
 | GoTyme (TymeBank) PDF | Generic column parser | Fixture built from a real statement layout |
 | Any other bank's PDF | Generic column parser (`src/parser/generic.ts`) | Layout fixtures in `tests/fixtures.ts` |
 | CSV (with or without a header row), OFX / QFX, QIF | `src/parser/text.ts` | Layout fixtures |
+| Excel .xlsx (and HTML-table .xls) downloads, e.g. Nedbank "Statement Enquiry" | `src/parser/xlsx.ts` → CSV reader | Real statements |
+| Spreadsheet printed to PDF (Nedbank "Statement Enquiry", Balance column on its own page) | `src/parser/sheetPdf.ts` | Real statements |
 
 The generic parser finds the table by its column headings (Date, Description, Debit, Credit,
 Amount, Fee, Balance in any order and wording), reads dates in any common format (including
@@ -105,12 +107,14 @@ src/
     banks.ts     bank detection (legal names and domains)
     specific.ts  Capitec, Nedbank, FNB
     generic.ts   any other bank's PDF
-    text.ts      CSV, OFX, QIF
+    text.ts      CSV, OFX, QIF; also reads rows from Excel and printed sheets
+    xlsx.ts      .xlsx reader (ZIP + sheet XML, no library)
+    sheetPdf.ts  spreadsheets printed to PDF
     readFile.ts  browser entry point; loads pdf.js on first use
   domain/      pure logic: categories and rules, pay-cycle periods, budgets per month, importing, backups
   state/       Zustand store (all actions) and derived-data hooks; saves to localStorage
   ui/          screens: Overview, Transactions, Budget, Import, Settings, and the add/edit dialog
-tests/         Vitest: parser layouts, CSV/OFX/QIF, domain logic
+tests/         Vitest: parser layouts, CSV/OFX/QIF/Excel, domain logic
 tools/         check-statements.ts (real files), build_excel_pilot.py
 legacy/        the original single-file HTML version, kept for reference
 ```
